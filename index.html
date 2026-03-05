@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>User Engagement</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f0f4f8;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.10);
+      padding: 40px 48px;
+      max-width: 480px;
+      width: 100%;
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      color: #1a202c;
+      margin-bottom: 8px;
+    }
+
+    p.subtitle {
+      color: #718096;
+      margin-bottom: 32px;
+      font-size: 1rem;
+    }
+
+    .reactions {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 32px;
+      flex-wrap: wrap;
+    }
+
+    .reaction-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: #f7fafc;
+      border: 2px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px 20px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-size: 0.9rem;
+      color: #4a5568;
+      user-select: none;
+    }
+
+    .reaction-btn span.emoji {
+      font-size: 2rem;
+      margin-bottom: 6px;
+    }
+
+    .reaction-btn:hover {
+      border-color: #667eea;
+      background: #ebf4ff;
+      transform: scale(1.05);
+    }
+
+    .reaction-btn.active {
+      border-color: #667eea;
+      background: #ebf4ff;
+      color: #4c51bf;
+      font-weight: 600;
+    }
+
+    .reaction-btn .count {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .comment-section {
+      text-align: left;
+    }
+
+    .comment-section label {
+      display: block;
+      font-weight: 600;
+      color: #2d3748;
+      margin-bottom: 8px;
+      font-size: 0.95rem;
+    }
+
+    textarea {
+      width: 100%;
+      border: 2px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      color: #2d3748;
+      resize: vertical;
+      min-height: 80px;
+      transition: border-color 0.2s;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    .submit-btn {
+      margin-top: 12px;
+      width: 100%;
+      padding: 12px;
+      background: #667eea;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .submit-btn:hover {
+      background: #5a67d8;
+    }
+
+    .comments-list {
+      margin-top: 24px;
+      text-align: left;
+    }
+
+    .comments-list h3 {
+      font-size: 1rem;
+      color: #4a5568;
+      margin-bottom: 12px;
+    }
+
+    .comment-item {
+      background: #f7fafc;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 8px;
+      color: #2d3748;
+      font-size: 0.9rem;
+      word-break: break-word;
+    }
+
+    .no-comments {
+      color: #a0aec0;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>How are you feeling?</h1>
+    <p class="subtitle">React and share your thoughts below.</p>
+
+    <div class="reactions" id="reactions">
+      <button class="reaction-btn" data-reaction="like" aria-label="Like">
+        <span class="emoji">👍</span>
+        <span class="count" id="count-like">0</span>
+        <span>Like</span>
+      </button>
+      <button class="reaction-btn" data-reaction="love" aria-label="Love">
+        <span class="emoji">❤️</span>
+        <span class="count" id="count-love">0</span>
+        <span>Love</span>
+      </button>
+      <button class="reaction-btn" data-reaction="laugh" aria-label="Haha">
+        <span class="emoji">😂</span>
+        <span class="count" id="count-laugh">0</span>
+        <span>Haha</span>
+      </button>
+      <button class="reaction-btn" data-reaction="wow" aria-label="Wow">
+        <span class="emoji">😮</span>
+        <span class="count" id="count-wow">0</span>
+        <span>Wow</span>
+      </button>
+    </div>
+
+    <div class="comment-section">
+      <label for="comment-input">Leave a comment</label>
+      <textarea id="comment-input" placeholder="Share your thoughts..." maxlength="300"></textarea>
+      <button class="submit-btn" id="submit-btn">Submit</button>
+    </div>
+
+    <div class="comments-list" id="comments-list">
+      <h3>Comments</h3>
+      <p class="no-comments" id="no-comments">No comments yet. Be the first!</p>
+    </div>
+  </div>
+
+  <script>
+    var STORAGE_KEY = 'engagement_data';
+
+    // Load persisted state from localStorage, falling back to defaults.
+    function loadState() {
+      try {
+        var stored = localStorage.getItem(STORAGE_KEY);
+        if (stored) return JSON.parse(stored);
+      } catch (e) { /* ignore parse errors */ }
+      return { reactions: { like: 0, love: 0, laugh: 0, wow: 0 }, userReaction: null, comments: [] };
+    }
+
+    // Persist state to localStorage.
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) { /* ignore storage errors (e.g. private mode quota) */ }
+    }
+
+    var state = loadState();
+
+    function react(type) {
+      if (state.userReaction === type) {
+        state.reactions[type]--;
+        state.userReaction = null;
+      } else {
+        if (state.userReaction !== null) {
+          state.reactions[state.userReaction]--;
+          document.querySelector('[data-reaction="' + state.userReaction + '"]').classList.remove('active');
+        }
+        state.reactions[type]++;
+        state.userReaction = type;
+      }
+      document.getElementById('count-' + type).textContent = state.reactions[type];
+      var btn = document.querySelector('[data-reaction="' + type + '"]');
+      if (state.userReaction === type) {
+        btn.classList.add('active');
+      } else {
+        btn.classList.remove('active');
+      }
+      saveState();
+    }
+
+    function submitComment() {
+      var input = document.getElementById('comment-input');
+      var text = input.value.trim();
+      if (!text) return;
+      state.comments.push(text);
+      input.value = '';
+      renderComments();
+      saveState();
+    }
+
+    function renderComments() {
+      var list = document.getElementById('comments-list');
+      var noComments = document.getElementById('no-comments');
+      var existing = list.querySelectorAll('.comment-item');
+      existing.forEach(function(el) { el.remove(); });
+
+      if (state.comments.length === 0) {
+        noComments.style.display = '';
+      } else {
+        noComments.style.display = 'none';
+        state.comments.forEach(function(c) {
+          var div = document.createElement('div');
+          div.className = 'comment-item';
+          // textContent is used intentionally to prevent XSS — never use innerHTML here.
+          div.textContent = c;
+          list.appendChild(div);
+        });
+      }
+    }
+
+    // Attach event listeners — no inline handlers in HTML.
+    document.querySelectorAll('.reaction-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        react(btn.getAttribute('data-reaction'));
+      });
+    });
+
+    document.getElementById('submit-btn').addEventListener('click', submitComment);
+
+    // Restore persisted state on load.
+    Object.keys(state.reactions).forEach(function(type) {
+      document.getElementById('count-' + type).textContent = state.reactions[type];
+    });
+    if (state.userReaction) {
+      document.querySelector('[data-reaction="' + state.userReaction + '"]').classList.add('active');
+    }
+    renderComments();
+  </script>
+</body>
+</html>
